@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <base target="_top">
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+      /* ธีมสี น้ำเงิน-เหลือง */
+      :root { 
+        --primary: #003399; /* น้ำเงิน */
+        --secondary: #FFCC00; /* เหลือง */
+        --success: #28a745; 
+        --danger: #ff0000; 
+        --bg: #f0f2f5; 
+      }
+      
+      body { 
+        font-family: 'Kanit', sans-serif; 
+        background-color: var(--bg); 
+        padding: 10px; 
+        display: flex; 
+        justify-content: center; 
+        margin: 0; 
+        box-sizing: border-box;
+      }
+      .card { 
+        background: white; 
+        width: 100%; 
+        max-width: 450px; 
+        padding: 20px; 
+        border-radius: 20px; 
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+        position: relative; 
+        box-sizing: border-box;
+      }
+      
+      h2 { 
+        text-align: center; 
+        color: var(--primary); 
+        margin-bottom: 5px; 
+        border-bottom: 3px solid var(--secondary); 
+        padding-bottom: 10px; 
+        font-size: 1.4rem; 
+      }
+      .branch-contact {
+        text-align: center;
+        color: #666;
+        font-size: 0.9rem;
+        margin-bottom: 20px;
+        font-weight: 500;
+      }
+      
+      input, select { 
+        width: 100%; 
+        padding: 12px; 
+        margin: 8px 0; 
+        border: 1px solid #ddd; 
+        border-radius: 10px; 
+        font-size: 16px; 
+        box-sizing: border-box; 
+        transition: 0.3s; 
+        background-color: white; 
+      }
+      select { 
+        appearance: none; 
+        background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23007CB2%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E"); 
+        background-repeat: no-repeat; 
+        background-position: right .7em top 50%; 
+        background-size: .65em auto; 
+      }
+      input:focus, select:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 5px rgba(0, 51, 153, 0.2); }
+      
+      button { 
+        width: 100%; 
+        padding: 14px; 
+        margin-top: 10px; 
+        border: none; 
+        border-radius: 12px; 
+        font-size: 16px; 
+        font-weight: bold; 
+        cursor: pointer; 
+        transition: 0.3s; 
+      }
+      .btn-scan-double { background: linear-gradient(135deg, var(--primary) 0%, #0056b3 100%); color: white; box-shadow: 0 4px 10px rgba(0, 51, 153, 0.3); margin-bottom: 10px; }
+      .btn-scan { background-color: #6c757d; color: white; font-size: 14px; width: 48%; display: inline-block; margin-top: 5px; }
+      .btn-group { display: flex; justify-content: space-between; }
+      .btn-submit { background-color: var(--success); color: white; margin-top: 20px; font-size: 18px; }
+      
+      /* --- ส่วนกล้อง --- */
+      #reader-container { position: relative; width: 100%; display: none; margin-bottom: 15px; background: black; border-radius: 15px; overflow: hidden; }
+      #reader { width: 100%; }
+      .scan-guide { position: absolute; top: 50%; left: 50%; width: 80%; height: 35px; border: 2px solid var(--danger); transform: translate(-50%, -50%); z-index: 10; pointer-events: none; border-radius: 5px; box-shadow: 0 0 0 1000px rgba(0, 0, 0, 0.5); }
+      .laser-line { position: absolute; width: 100%; height: 2px; background: red; top: 50%; left: 0; box-shadow: 0 0 4px red; animation: scanMove 2s infinite linear; }
+      @keyframes scanMove { 0% {top: 10%;} 50% {top: 90%;} 100% {top: 10%;} }
+      #scan-instruction { position: absolute; top: 10px; left: 0; right: 0; text-align: center; color: white; font-weight: bold; z-index: 20; display: none; text-shadow: 1px 1px 2px black; }
+      #status { text-align: center; margin-top: 15px; font-weight: bold; min-height: 24px; color: #555; font-size: 14px; }
+
+      /* --- Style Slider ซูม --- */
+      #zoom-container {
+        position: absolute;
+        bottom: 60px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 85%;
+        height: 45px;
+        z-index: 35;
+        background: rgba(0, 0, 0, 0.7);
+        border-radius: 25px;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 15px;
+        box-sizing: border-box;
+      }
+      #zoom-slider { transform: none; width: 70%; margin: 0 10px; cursor: pointer; }
+      #zoom-icon { font-size: 18px; color: white; }
+      #zoom-value { color: var(--secondary); font-size: 14px; font-weight: bold; min-width: 35px; text-align: right;}
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h2>📦 สต็อกสินค้า (อ่างศิลาโฟน)</h2>
+      <div class="branch-contact">📞 ติดต่อ: 097-515-1444</div>
+
+      <div id="ios-unlock-btn" style="display: none; margin-bottom: 15px;">
+        <button type="button" onclick="unlock_iOS_Camera()" style="background-color: #000; color: white; width: 100%; padding: 12px; border-radius: 12px; font-size: 16px; border: none; box-shadow: 0 4px 10px rgba(0,0,0,0.3); font-weight: bold;">
+            🍎 ผู้ใช้ iPhone สแกนไม่ได้ กดที่นี่
+        </button>
+      </div>
+      
+      <div id="reader-container">
+        <div id="scan-instruction"></div>
+        <div id="reader"></div>
+        <div class="scan-guide"><div class="laser-line"></div></div>
+        
+        <div id="zoom-container" style="display:none;">
+            <div id="zoom-icon">🔍</div>
+            <input type="range" id="zoom-slider" min="1" max="5" step="0.1">
+            <div id="zoom-value">0.5x</div>
+        </div>
+
+        <button onclick="stopScan()" style="background-color: #333; color: white; position:absolute; bottom:10px; left:50%; transform:translateX(-50%); width: 80%; padding: 10px; border-radius: 20px; z-index: 30; font-size: 14px;">ปิดกล้อง</button>
+      </div>
+
+      <button class="btn-scan-double" onclick="startScan('double')">⚡ สแกนต่อเนื่อง (IMEI ➝ S/N)</button>
+      
+      <div class="btn-group">
+        <button class="btn-scan" onclick="startScan('imei')">สแกนแค่ IMEI</button>
+        <button class="btn-scan" onclick="startScan('sn')">สแกนแค่ S/N</button>
+      </div>
+
+      <form id="stockForm" onsubmit="handleFormSubmit(event, this)">
+        <select id="modelSelect" name="model" required>
+            <option value="" disabled selected>-- เลือกชื่อรุ่นสินค้า --</option>
+        </select>
+
+        <input type="text" id="imei" name="imei" placeholder="เลข IMEI (15 หลัก)" required>
+        <input type="text" id="sn" name="sn" placeholder="เลข S/N" required>
+        <input type="text" id="note" name="note" placeholder="หมายเหตุ">
+        
+        <button type="submit" id="submitBtn" class="btn-submit">💾 บันทึกข้อมูล</button>
+      </form>
+
+      <div id="status"></div>
+    </div>
+
+    <script>
+      let html5QrCode;
+      let scanMode = ''; 
+      let doubleStep = 0; 
+      let lastScannedText = '';
+
+      function populatePhoneModels() {
+        const select = document.getElementById('modelSelect');
+        const phones = [
+            { name: "iPad Gen 11", storage: ["128"], colors: ["เงิน", "ฟ้า", "ชมพู", "เหลือง"] },
+            { name: "17 PM", storage: ["256"], colors: ["ส้ม", "บลู", "ขาว",] },
+            { name: "17 Pro", storage: ["256"], colors: ["ส้ม", "บลู", "ขาว"] },
+            { name: "17", storage: ["256"], colors: ["ดำ", "ขาว", "ฟ้า", "ชมพู", "เขียว"] },
+            { name: "15", storage: ["128"], colors: ["ดำ", "ฟ้า", "เขียว", "เหลือง", "ชมพู"] },
+            { name: "14", storage: ["128"], colors: ["ดำ", "ม่วง", "ขาว", "ฟ้า", "แดง", "เหลือง"] },
+            { name: "13", storage: ["128"], colors: ["เขียว", "ชมพู", "น้ำเงิน", "ดำ", "ขาว", "แดง"] }
+        ];
+
+        phones.forEach(phone => {
+            phone.storage.forEach(gb => {
+                phone.colors.forEach(color => {
+                    let option = document.createElement("option");
+                    let text = `${phone.name} ${gb}gb สี${color} N`;
+                    option.value = text;
+                    option.text = text;
+                    select.appendChild(option);
+                });
+            });
+        });
+      }
+
+      function unlock_iOS_Camera() {
+          let realUrl = document.location.href; 
+          window.open(realUrl, '_top'); 
+      }
+
+      document.addEventListener('DOMContentLoaded', function() {
+          populatePhoneModels();
+          let isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+          let isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0; 
+          
+          if (window.top !== window.self && (isIOS || isMac)) {
+              document.getElementById('ios-unlock-btn').style.display = 'block';
+          }
+      });
+
+      document.getElementById('imei').addEventListener('keypress', function(e) { 
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('sn').focus(); } 
+      });
+      document.getElementById('sn').addEventListener('keypress', function(e) { 
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('submitBtn').focus(); } 
+      });
+
+      function startScan(mode) {
+        scanMode = mode;
+        const container = document.getElementById('reader-container');
+        const instruction = document.getElementById('scan-instruction');
+        container.style.display = 'block';
+        instruction.style.display = 'block';
+
+        if(mode === 'double') {
+           doubleStep = 1;
+           instruction.innerHTML = "1. เล็งกรอบให้ตรง <b>IMEI</b> (แถวล่าง)";
+           instruction.style.color = "#ffeb3b";
+        } else {
+           instruction.innerText = mode === 'imei' ? "👉 เล็ง IMEI" : "👉 เล็ง S/N";
+           instruction.style.color = "white";
+        }
+        
+        if (html5QrCode) { 
+           stopScan().then(() => initCamera()); 
+        } else {
+           initCamera();
+        }
+      }
+
+      function initCamera() {
+        html5QrCode = new Html5Qrcode("reader");
+        
+        // ปรับขนาดกรอบสแกนอัตโนมัติตามความกว้างหน้าจอ
+        const containerWidth = document.getElementById('reader-container').offsetWidth || 300;
+        const qrBoxSize = Math.floor(containerWidth * 0.75); 
+
+        const config = { fps: 20, qrbox: { width: qrBoxSize, height: 80 }, aspectRatio: 1.0, useBarCodeDetectorIfSupported: true };
+        
+        html5QrCode.start({ facingMode: "environment" }, config, (text) => {
+          
+          // โค้ดที่หายไป ถูกเติมกลับมาให้ทำงานได้แล้วครับ
+          if (text === lastScannedText) return; 
+          lastScannedText = text;
+          playSound();
+
+          const statusDiv = document.getElementById('status');
+          
+          if (scanMode === 'double') {
+              handleDoubleScan(text);
+          } else if (scanMode === 'imei') {
+              document.getElementById('imei').value = text;
+              statusDiv.innerHTML = "✅ ได้ IMEI: " + text;
+              statusDiv.style.color = "green";
+              stopScan();
+              document.getElementById('sn').focus();
+          } else if (scanMode === 'sn') {
+              let formattedSN = text.length > 15 || !/^\d+$/.test(text) ? text.substring(1).substring(0, 10) : text;
+              document.getElementById('sn').value = formattedSN;
+              statusDiv.innerHTML = "✅ ได้ S/N: " + formattedSN;
+              statusDiv.style.color = "green";
+              stopScan();
+              document.getElementById('submitBtn').focus();
+          }
+
+        }).then(() => {
+            setupZoom();
+        }).catch(err => {
+            document.getElementById('reader-container').style.display = 'none';
+            const statusDiv = document.getElementById('status');
+            statusDiv.innerHTML = `
+              <div style="background-color: #fff3cd; color: #856404; padding: 15px; border-radius: 10px; margin-top: 10px; border: 1px solid #ffeeba;">
+                ❌ <b>ไม่สามารถเปิดกล้องสดได้</b><br>
+                <span style="font-size: 14px;">กรุณาใช้ปุ่มด้านล่างเพื่อถ่ายรูปบาร์โค้ดแทนครับ</span><br><br>
+                <input type="file" id="qr-file-input" accept="image/*" capture="environment" style="display: none;" onchange="handleImageScan(event)">
+                <button type="button" onclick="document.getElementById('qr-file-input').click()" style="background-color: var(--secondary); color: #000; width: 100%; padding: 12px; font-size: 16px; font-weight: bold; border: none; border-radius: 8px; cursor: pointer;">
+                  📸 ถ่ายรูปสแกนบาร์โค้ด
+                </button>
+              </div>
+            `;
+        });
+      }
+
+      function handleImageScan(event) {
+          if (event.target.files.length === 0) return;
+          const file = event.target.files[0];
+          const html5QrCodeFile = new Html5Qrcode("reader"); 
+          const statusDiv = document.getElementById('status');
+          
+          statusDiv.innerText = "⏳ กำลังถอดรหัสบาร์โค้ดจากรูปภาพ...";
+          statusDiv.style.color = "black";
+
+          html5QrCodeFile.scanFile(file, true)
+              .then(text => {
+                  if (scanMode === 'sn') {
+                      let formattedSN = text.length > 15 || !/^\d+$/.test(text) ? text.substring(1).substring(0, 10) : text;
+                      document.getElementById('sn').value = formattedSN;
+                      statusDiv.innerHTML = "✅ ได้ S/N: " + formattedSN;
+                      statusDiv.style.color = "green";
+                  } else {
+                      document.getElementById('imei').value = text;
+                      statusDiv.innerHTML = "✅ ได้ IMEI: " + text;
+                      statusDiv.style.color = "green";
+                  }
+              })
+              .catch(err => {
+                  statusDiv.innerHTML = "❌ สแกนไม่ผ่าน กรุณาถ่ายให้เห็นบาร์โค้ดชัดๆ ครับ";
+                  statusDiv.style.color = "red";
+              });
+      }
+
+      function setupZoom() {
+        const zoomContainer = document.getElementById('zoom-container');
+        const slider = document.getElementById('zoom-slider');
+        const zoomValue = document.getElementById('zoom-value');
+        zoomContainer.style.display = 'none';
+
+        try {
+            const capabilities = html5QrCode.getRunningTrackCameraCapabilities();
+            if (capabilities.zoomFeature() && capabilities.zoomFeature().isSupported()) {
+                const min = capabilities.zoomFeature().min();
+                const max = capabilities.zoomFeature().max();
+                const step = capabilities.zoomFeature().step();
+                
+                let startZoom = 1.0; 
+                if (min <= 0.5) { startZoom = 0.5; } else { startZoom = min; }
+
+                slider.min = min; slider.max = max; slider.step = step || 0.1; slider.value = startZoom;
+                zoomValue.innerText = startZoom.toFixed(1) + "x";
+                zoomContainer.style.display = 'flex'; 
+
+                html5QrCode.applyVideoConstraints({ advanced: [{ zoom: startZoom }] });
+
+                slider.oninput = function () {
+                    const val = parseFloat(this.value);
+                    zoomValue.innerText = val.toFixed(1) + "x";
+                    html5QrCode.applyVideoConstraints({ advanced: [{ zoom: val }] });
+                };
+            }
+        } catch (e) { console.error("Error zoom:", e); }
+      }
+
+      function handleDoubleScan(text) {
+          const imeiInput = document.getElementById('imei');
+          const snInput = document.getElementById('sn');
+          const instruction = document.getElementById('scan-instruction');
+
+          if (doubleStep === 1) {
+              imeiInput.value = text;
+              doubleStep = 2;
+              instruction.innerHTML = "✅ ได้ IMEI แล้ว! <br>👉 ขยับไปเล็ง <b>S/N</b> (แถวกลาง)";
+              instruction.style.color = "#4cff00"; 
+              setTimeout(() => { lastScannedText = ''; }, 1200); 
+
+          } else if (doubleStep === 2) {
+              let formattedSN = text.substring(1).substring(0, 10);
+              snInput.value = formattedSN;
+              stopScan();
+              document.getElementById('submitBtn').focus();
+              document.getElementById('status').innerText = "🎉 เรียบร้อย (S/N: " + formattedSN + ")";
+          }
+      }
+
+      function playSound() {
+          let context = new (window.AudioContext || window.webkitAudioContext)();
+          let oscillator = context.createOscillator();
+          let gainNode = context.createGain();
+          oscillator.connect(gainNode);
+          gainNode.connect(context.destination);
+          oscillator.type = "sine";
+          oscillator.frequency.value = 1200; 
+          gainNode.gain.value = 0.1;
+          oscillator.start();
+          setTimeout(function () { oscillator.stop(); }, 100);
+      }
+
+      function stopScan() {
+        if (html5QrCode) {
+          return html5QrCode.stop().then(() => {
+            document.getElementById('reader-container').style.display = 'none';
+            html5QrCode.clear();
+            html5QrCode = null;
+            lastScannedText = '';
+          }).catch(err => console.log(err));
+        }
+        return Promise.resolve();
+      }
+
+      function handleFormSubmit(e, formObject) {
+        e.preventDefault();
+        const btn = document.getElementById('submitBtn');
+        const status = document.getElementById('status');
+        const currentModel = formObject.model.value;
+        const lastMode = scanMode;
+
+        if(!formObject.model.value || !formObject.imei.value || !formObject.sn.value) {
+           status.style.color = "red"; status.innerHTML = "⚠️ กรุณาเลือกชื่อรุ่นและกรอกข้อมูลให้ครบ"; return;
+        }
+
+        btn.disabled = true; btn.innerText = "⏳ กำลังบันทึก..."; status.innerHTML = "";
+
+        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzDsVhNWQmzFavfTPZ3XUO3B8lCd1Abx2DwD-4FMdigGv42X_r8niSSxi58zNFkjgvA/exec";
+
+        const data = {
+            model: formObject.model.value,
+            imei: formObject.imei.value,
+            sn: formObject.sn.value
+        };
+
+        fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify(data),
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' }
+        })
+        .then(response => response.json())
+        .then(result => {
+            if(result.status === "success") {
+                status.style.color = "green"; status.innerHTML = result.message;
+                formObject.reset(); 
+                document.getElementById('modelSelect').value = currentModel;
+                
+                if (lastMode) { startScan(lastMode); } 
+                else { document.getElementById('imei').focus(); }
+            } else {
+                status.style.color = "red"; status.innerHTML = "❌: " + result.message;
+            }
+        })
+        .catch(err => {
+            status.style.color = "red"; status.innerHTML = "❌ ติดต่อเซิร์ฟเวอร์ไม่ได้: " + err;
+        })
+        .finally(() => {
+            btn.disabled = false; btn.innerText = "💾 บันทึกข้อมูล";
+            setTimeout(() => { status.innerHTML = ""; }, 4000);
+        });
+      }
+    </script>
+  </body>
+</html>
